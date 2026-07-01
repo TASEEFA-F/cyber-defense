@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dual-Sided Cyber Attack Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        
+        body {
+            background: #0a0a0a;
+            color: #00ff00;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            border-bottom: 2px solid #00ff00;
+            padding-bottom: 10px;
+            text-shadow: 0 0 10px #00ff00;
+        }
+        
+        .dual-view {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        /* Attacker Side (Red Theme) */
+        .attacker-side {
+            border: 2px solid #ff0000;
+            background: #1a0000;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 0 30px rgba(255,0,0,0.3);
+        }
+        
+        .attacker-header {
+            color: #ff0000;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 28px;
+            text-transform: uppercase;
+            text-shadow: 0 0 15px rgba(255,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        /* Victim Side (Green Theme) */
+        .victim-side {
+            border: 2px solid #00ff00;
+            background: #001a00;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 0 30px rgba(0,255,0,0.3);
+        }
+        
+        .victim-header {
+            color: #00ff00;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 28px;
+            text-transform: uppercase;
+            text-shadow: 0 0 15px rgba(0,255,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .status-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #000;
+            border: 1px solid currentColor;
+            border-radius: 5px;
+        }
+        
+        .status-item {
+            flex: 1;
+        }
+        
+        .status-label {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+        
+        .status-value {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .attack-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 15px;
+            background: #000;
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+        }
+        
+        button {
+            background: black;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 12px 24px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            border-radius: 5px;
+        }
+        
+        button:hover {
+            background: #00ff00;
+            color: black;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #00ff00;
+        }
+        
+        .attacker-btn {
+            border-color: #ff0000;
+            color: #ff0000;
+        }
+        
+        .attacker-btn:hover {
+            background: #ff0000;
+            color: black;
+            box-shadow: 0 0 20px #ff0000;
+        }
+        
+        .ddos-btn {
+            border-color: #ff00ff;
+            color: #ff00ff;
+            animation: glow 1s infinite;
+        }
+        
+        .ddos-btn:hover {
+            background: #ff00ff;
+            color: black;
+            box-shadow: 0 0 30px #ff00ff;
+        }
+        
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px #ff00ff; }
+            50% { box-shadow: 0 0 20px #ff00ff; }
+            100% { box-shadow: 0 0 5px #ff00ff; }
+        }
+        
+        .log-panel {
+            background: #000;
+            border: 1px solid currentColor;
+            padding: 10px;
+            margin-bottom: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            border-radius: 5px;
+        }
+        
+        .log-entry {
+            padding: 5px;
+            margin: 5px 0;
+            border-bottom: 1px solid #333;
+            font-size: 12px;
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .log-entry.success { color: #00ff00; }
+        .log-entry.failed { color: #ff0000; }
+        .log-entry.attacking { color: #ffff00; }
+        .log-entry.warning { color: #ff8800; }
+        .log-entry.critical { color: #ff00ff; }
+        
+        .alert {
+            padding: 8px;
+            margin: 5px 0;
+            border-left: 3px solid;
+            font-size: 12px;
+            animation: slideIn 0.3s;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-10px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .alert.critical { border-color: #ff0000; background: rgba(255,0,0,0.2); }
+        .alert.high { border-color: #ff6600; background: rgba(255,102,0,0.2); }
+        .alert.medium { border-color: #ffff00; background: rgba(255,255,0,0.1); }
+        .alert.success { border-color: #00ff00; background: rgba(0,255,0,0.1); }
+        
+        .meter-container {
+            margin: 10px 0;
+        }
+        
+        .meter-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin-bottom: 3px;
+        }
+        
+        .meter {
+            width: 100%;
+            height: 20px;
+            background: #1a1a1a;
+            border: 1px solid #00ff00;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .meter-fill {
+            height: 100%;
+            background: #ff0000;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .firewall-fill {
+            background: #00ff00;
+        }
+        
+        .traffic-item {
+            display: grid;
+            grid-template-columns: 70px 130px 130px 70px 80px;
+            gap: 5px;
+            font-size: 11px;
+            padding: 3px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .traffic-item.attack {
+            background: rgba(255,0,0,0.2);
+            color: #ff6666;
+        }
+        
+        .network-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-top: 10px;
+        }
+        
+        .device {
+            background: #000;
+            border: 1px solid #00ff00;
+            padding: 5px;
+            font-size: 10px;
+            text-align: center;
+            border-radius: 3px;
+        }
+        
+        .device.critical {
+            border-color: #ff0000;
+            border-width: 2px;
+        }
+        
+        .blocked-ip {
+            display: inline-block;
+            background: #ff0000;
+            color: black;
+            padding: 3px 8px;
+            margin: 3px;
+            font-size: 11px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        
+        .current-ip {
+            background: #ff6600;
+            color: black;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        
+        .bot-stats {
+            background: #330033;
+            border: 1px solid #ff00ff;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            color: #ff00ff;
+        }
+        
+        .bot-bar {
+            width: 100%;
+            height: 10px;
+            background: #1a1a1a;
+            border: 1px solid #ff00ff;
+            margin: 5px 0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .bot-fill {
+            height: 100%;
+            background: #ff00ff;
+            transition: width 0.5s;
+        }
+        
+        .instruction {
+            text-align: center;
+            margin: 20px 0;
+            color: #ffff00;
+            font-size: 16px;
+            padding: 10px;
+            border: 1px dashed #ffff00;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        
+        .badge.dos { background: #ff0000; color: black; }
+        .badge.ddos { background: #ff00ff; color: black; animation: pulse 1s infinite; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔴 VS 🟢 CYBER ATTACK SIMULATOR</h1>
+        
+        <div class="instruction">
+            👆 YOU are the ATTACKER (RED) | Watch the VICTIM react (GREEN) | DDoS uses 1000+ bots! 👆
+        </div>
+        
+        <!-- Attack Controls -->
+        <div class="attack-controls">
+            <button class="attacker-btn" onclick="startAttack('port_scan')">
+                <span style="font-size: 16px;">🔍</span> PORT SCAN
+                <span class="badge dos">Recon</span>
+            </button>
+            <button class="attacker-btn" onclick="startAttack('brute_force')">
+                <span style="font-size: 16px;">🔑</span> BRUTE FORCE
+                <span class="badge dos">Password</span>
+            </button>
+            <button class="attacker-btn" onclick="startAttack('dos')">
+                <span style="font-size: 16px;">💥</span> DoS ATTACK
+                <span class="badge dos">1 System</span>
+            </button>
+            <button class="ddos-btn" onclick="startAttack('ddos')">
+                <span style="font-size: 16px;">💀</span> DDoS ATTACK
+                <span class="badge ddos">1000+ Bots</span>
+            </button>
+            <button onclick="stopAttack()">
+                <span style="font-size: 16px;">🛑</span> STOP ATTACK
+            </button>
+        </div>
+        
+        <!-- Dual View -->
+        <div class="dual-view">
+            <!-- ATTACKER SIDE (RED) -->
+            <div class="attacker-side">
+                <div class="attacker-header">
+                    <span>👨‍💻 ATTACKER</span>
+                    <span style="font-size: 14px;" id="attacker-ip-display"></span>
+                </div>
+                
+                <div class="status-bar" style="border-color: #ff0000;">
+                    <div class="status-item">
+                        <div class="status-label">Status</div>
+                        <div class="status-value" id="attacker-status">IDLE</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">Current Tool</div>
+                        <div class="status-value" id="current-tool">None</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">Attack Success</div>
+                        <div class="status-value" id="attacker-success">0%</div>
+                    </div>
+                </div>
+                
+                <!-- DDoS Bot Stats (visible only during DDoS) -->
+                <div id="bot-stats-container" style="display: none;" class="bot-stats">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>🤖 ACTIVE BOTS:</span>
+                        <span id="active-bots">0</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>💀 TOTAL BOTS:</span>
+                        <span id="total-bots">0</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>🔒 BLOCKED BOTS:</span>
+                        <span id="blocked-bots">0</span>
+                    </div>
+                    <div class="bot-bar">
+                        <div class="bot-fill" id="bot-meter" style="width: 100%;"></div>
+                    </div>
+                </div>
+                
+                <div style="color: #ff6666; margin-bottom: 5px; display: flex; justify-content: space-between;">
+                    <span>📋 YOUR ACTIONS:</span>
+                    <span id="attack-type-badge" style="color: #ffff00;"></span>
+                </div>
+                <div class="log-panel" style="border-color: #ff0000; max-height: 350px;" id="attacker-actions">
+                    <div class="log-entry">Select an attack to begin...</div>
+                </div>
+                
+                <div style="color: #ff6666; margin-bottom: 5px;">📊 ATTACK LOG:</div>
+                <div class="log-panel" style="border-color: #ff0000; max-height: 250px;" id="attacker-log">
+                    <div class="log-entry">Waiting...</div>
+                </div>
+            </div>
+            
+            <!-- VICTIM SIDE (GREEN) -->
+            <div class="victim-side">
+                <div class="victim-header">
+                    <span>🏢 VICTIM (Company Network)</span>
+                </div>
+                
+                <div class="status-bar" style="border-color: #00ff00;">
+                    <div class="status-item">
+                        <div class="status-label">Network Status</div>
+                        <div class="status-value" id="victim-status">NORMAL</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">Blocked IPs</div>
+                        <div class="status-value" id="blocked-count">0</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">Firewall</div>
+                        <div class="status-value" id="firewall-strength">100%</div>
+                    </div>
+                </div>
+                
+                <!-- Damage Meter -->
+                <div class="meter-container">
+                    <div class="meter-label">
+                        <span>💥 SYSTEM DAMAGE</span>
+                        <span id="damage-level">0%</span>
+                    </div>
+                    <div class="meter">
+                        <div class="meter-fill" id="damage-meter" style="width: 0%;"></div>
+                    </div>
+                </div>
+                
+                <!-- Firewall Meter -->
+                <div class="meter-container">
+                    <div class="meter-label">
+                        <span>🛡️ FIREWALL STRENGTH</span>
+                        <span id="firewall-level">100%</span>
+                    </div>
+                    <div class="meter">
+                        <div class="meter-fill firewall-fill" id="firewall-meter" style="width: 100%; background: #00ff00;"></div>
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                    <!-- Left column: Traffic -->
+                    <div>
+                        <div style="color: #00ff00; margin-bottom: 5px;">📡 LIVE TRAFFIC:</div>
+                        <div class="log-panel" style="border-color: #00ff00; max-height: 300px;" id="victim-traffic">
+                            <div class="traffic-item">Waiting for traffic...</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right column: Alerts -->
+                    <div>
+                        <div style="color: #00ff00; margin-bottom: 5px;">🚨 SECURITY ALERTS:</div>
+                        <div class="log-panel" style="border-color: #00ff00; max-height: 300px;" id="victim-alerts">
+                            <div class="alert">System monitoring active</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 10px;">
+                    <div style="color: #00ff00; margin-bottom: 5px;">🔒 BLOCKED IPS:</div>
+                    <div id="blocked-list"></div>
+                </div>
+                
+                <div style="margin-top: 10px;">
+                    <div style="color: #00ff00; margin-bottom: 5px;">🌐 NETWORK DEVICES:</div>
+                    <div class="network-grid" id="network-grid"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            ⚠️ PURE SIMULATION - DoS = 1 System (stops when blocked) | DDoS = 1000+ Bots (continues even when blocked) ⚠️
+        </div>
+    </div>
+    
+    <script>
+        // Fetch data every 2 seconds
+        setInterval(fetchData, 2000);
+        
+        function fetchData() {
+            fetch('/api/data')
+                .then(response => response.json())
+                .then(data => {
+                    updateDisplay(data);
+                })
+                .catch(error => console.log('Error:', error));
+        }
+        
+        function updateDisplay(data) {
+            // ========== ATTACKER SIDE UPDATE ==========
+            const attacker = data.attacker;
+            
+            if (attacker.active) {
+                document.getElementById('attacker-status').innerHTML = '🔥 ATTACKING';
+                document.getElementById('attacker-status').style.color = '#ff0000';
+            } else {
+                document.getElementById('attacker-status').innerHTML = 'IDLE';
+                document.getElementById('attacker-status').style.color = '#ff6666';
+            }
+            
+            // Show current IP
+            document.getElementById('attacker-ip-display').innerHTML = 
+                `<span class="current-ip">🔴 ${attacker.current_ip || '45.133.89.227'}</span>`;
+            
+            // Show attack type badge
+            if (attacker.attack) {
+                let badgeColor = attacker.attack === 'ddos' ? '#ff00ff' : '#ff0000';
+                document.getElementById('attack-type-badge').innerHTML = 
+                    `<span style="background: ${badgeColor}; color: black; padding: 2px 8px; border-radius: 3px;">
+                        ${attacker.attack.toUpperCase()} ACTIVE
+                    </span>`;
+            } else {
+                document.getElementById('attack-type-badge').innerHTML = '';
+            }
+            
+            // Show/hide bot stats for DDoS
+            if (attacker.attack === 'ddos' && attacker.bot_stats) {
+                document.getElementById('bot-stats-container').style.display = 'block';
+                document.getElementById('active-bots').innerHTML = attacker.bot_stats.active;
+                document.getElementById('total-bots').innerHTML = attacker.bot_stats.total;
+                document.getElementById('blocked-bots').innerHTML = attacker.bot_stats.blocked;
+                
+                // Bot meter shows percentage of bots still active
+                if (attacker.bot_stats.total > 0) {
+                    let activePercent = (attacker.bot_stats.active / attacker.bot_stats.total) * 100;
+                    document.getElementById('bot-meter').style.width = activePercent + '%';
+                }
+            } else {
+                document.getElementById('bot-stats-container').style.display = 'none';
+            }
+            
+            document.getElementById('current-tool').innerHTML = attacker.tool.name || 'None';
+            document.getElementById('attacker-success').innerHTML = attacker.success ? '100%' : '0%';
+            
+            // Attacker actions
+            if (attacker.actions && attacker.actions.length > 0) {
+                let actionsHtml = '';
+                attacker.actions.reverse().forEach(action => {
+                    let color = '#ffff00';
+                    if (action.status === 'success') color = '#00ff00';
+                    if (action.status === 'failed') color = '#ff0000';
+                    if (action.status === 'critical') color = '#ff00ff';
+                    if (action.status === 'warning') color = '#ff8800';
+                    
+                    actionsHtml += `<div class="log-entry" style="color: ${color}">
+                        [${action.time}] ${action.icon} ${action.action}
+                    </div>`;
+                });
+                document.getElementById('attacker-actions').innerHTML = actionsHtml;
+            }
+            
+            // Attacker log
+            if (attacker.log && attacker.log.length > 0) {
+                let logHtml = '';
+                attacker.log.reverse().forEach(entry => {
+                    let botInfo = entry.bots ? ` | Bots: ${entry.bots}` : '';
+                    logHtml += `<div class="log-entry">
+                        [${entry.time}] 🎯 Target: ${entry.target} | IP: ${entry.ip}${botInfo}
+                    </div>`;
+                });
+                document.getElementById('attacker-log').innerHTML = logHtml;
+            }
+            
+            // ========== VICTIM SIDE UPDATE ==========
+            const victim = data.victim;
+            
+            if (victim.under_attack) {
+                document.getElementById('victim-status').innerHTML = '🚨 UNDER ATTACK';
+                document.getElementById('victim-status').style.color = '#ff0000';
+            } else {
+                document.getElementById('victim-status').innerHTML = 'NORMAL';
+                document.getElementById('victim-status').style.color = '#00ff00';
+            }
+            
+            document.getElementById('damage-level').innerHTML = victim.damage + '%';
+            document.getElementById('damage-meter').style.width = victim.damage + '%';
+            
+            document.getElementById('firewall-level').innerHTML = victim.firewall + '%';
+            document.getElementById('firewall-strength').innerHTML = victim.firewall + '%';
+            document.getElementById('firewall-meter').style.width = victim.firewall + '%';
+            
+            // Change firewall color based on strength
+            if (victim.firewall < 30) {
+                document.getElementById('firewall-meter').style.background = '#ff0000';
+            } else if (victim.firewall < 60) {
+                document.getElementById('firewall-meter').style.background = '#ffff00';
+            } else {
+                document.getElementById('firewall-meter').style.background = '#00ff00';
+            }
+            
+            document.getElementById('blocked-count').innerHTML = victim.blocked_ips.length;
+            
+            // Victim traffic
+            if (victim.traffic && victim.traffic.length > 0) {
+                let trafficHtml = '';
+                victim.traffic.slice(-15).reverse().forEach(t => {
+                    const attackClass = t.status === 'attack' ? 'attack' : '';
+                    trafficHtml += `<div class="traffic-item ${attackClass}">
+                        <div>${t.time}</div>
+                        <div>${t.src.substring(0,18)}</div>
+                        <div>${t.dst.substring(0,18)}</div>
+                        <div>${t.protocol}</div>
+                        <div>${t.bytes || ''}</div>
+                    </div>`;
+                });
+                document.getElementById('victim-traffic').innerHTML = trafficHtml;
+            }
+            
+            // Victim alerts
+            if (victim.alerts && victim.alerts.length > 0) {
+                let alertsHtml = '';
+                victim.alerts.slice(-10).reverse().forEach(alert => {
+                    alertsHtml += `<div class="alert ${alert.level}">
+                        <div style="font-weight: bold">${alert.icon} ${alert.title}</div>
+                        <div style="font-size: 11px">${alert.message}</div>
+                        <div style="font-size: 10px; opacity: 0.7">${alert.time}</div>
+                    </div>`;
+                });
+                document.getElementById('victim-alerts').innerHTML = alertsHtml;
+            }
+            
+            // Blocked IPs
+            if (victim.blocked_ips && victim.blocked_ips.length > 0) {
+                let blockedHtml = '';
+                victim.blocked_ips.slice(-15).forEach(ip => {
+                    blockedHtml += `<span class="blocked-ip">🔒 ${ip}</span>`;
+                });
+                document.getElementById('blocked-list').innerHTML = blockedHtml;
+            } else {
+                document.getElementById('blocked-list').innerHTML = 'None';
+            }
+            
+            // Network devices
+            if (victim.network) {
+                let networkHtml = '';
+                victim.network.forEach(device => {
+                    const criticalClass = device.critical ? 'critical' : '';
+                    const status = victim.under_attack && device.critical ? 'color: #ff0000;' : '';
+                    networkHtml += `<div class="device ${criticalClass}" style="${status}">
+                        <div style="font-weight: bold">${device.name}</div>
+                        <div style="font-size: 9px">${device.ip}</div>
+                        <div style="font-size: 8px">${device.services || device.type || ''}</div>
+                    </div>`;
+                });
+                document.getElementById('network-grid').innerHTML = networkHtml;
+            }
+        }
+        
+        // Control functions
+        function startAttack(type) {
+            fetch(`/api/attack/${type}`);
+        }
+        
+        function stopAttack() {
+            fetch('/api/stop');
+        }
+        
+        // Initial fetch
+        fetchData();
+    </script>
+</body>
+</html>
